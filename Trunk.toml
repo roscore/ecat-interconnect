@@ -3,8 +3,4 @@ target = "index.html"
 dist = "dist"
 public_url = "/ecat-interconnect/"
 filehash = false
-
-[[hooks]]
-stage = "post_build"
-command = "bash"
-command_arguments = ["tools/externalize_boot.sh"]
+pattern_script = "<script type=\"module\" src=\"{base}boot.js\"></script>"
