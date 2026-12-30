@@ -1,0 +1,26 @@
+name: validate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+      - name: Install Trunk
+        run: cargo install trunk --locked --version 0.22.1
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Release build
+        run: trunk build --release
+      - name: Privacy check
+        run: bash tools/privacy_check.sh
