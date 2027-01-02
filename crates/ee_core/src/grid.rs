@@ -44,8 +44,8 @@ impl Grid {
         for s in segs {
             g.each_cell(s, 0.0, |c| counts[c] += 1);
         }
-        for c in 0..nx * ny {
-            g.start[c + 1] = g.start[c] + counts[c];
+        for (c, count) in counts.iter().enumerate() {
+            g.start[c + 1] = g.start[c] + *count;
         }
         g.items = vec![0; g.start[nx * ny] as usize];
         let mut fill = g.start.clone();

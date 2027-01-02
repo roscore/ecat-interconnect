@@ -75,14 +75,12 @@ fn diff_stem(n: &str) -> Option<(String, bool)> {
         }
     }
     // TD_P style is covered above; also TDP / TDN, RXP / RXN.
-    for (p, m) in [("P", "N")] {
-        if n.len() > 2 && ["TD", "RD", "TX", "RX"].iter().any(|k| n.contains(k)) {
-            if let Some(s) = n.strip_suffix(p) {
-                return Some((s.to_string(), true));
-            }
-            if let Some(s) = n.strip_suffix(m) {
-                return Some((s.to_string(), false));
-            }
+    if n.len() > 2 && ["TD", "RD", "TX", "RX"].iter().any(|k| n.contains(k)) {
+        if let Some(s) = n.strip_suffix('P') {
+            return Some((s.to_string(), true));
+        }
+        if let Some(s) = n.strip_suffix('N') {
+            return Some((s.to_string(), false));
         }
     }
     None

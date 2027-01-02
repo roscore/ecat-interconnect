@@ -46,7 +46,7 @@ impl Raster {
     pub fn cell(&self, p: P2) -> Option<(usize, usize)> {
         let fx = (p[0] - self.x0) / self.res;
         let fy = (p[1] - self.y0) / self.res;
-        (fx >= 0.0 && fy >= 0.0 && (fx as usize) < self.nx && (fy as usize) < self.ny).then(|| (fx as usize, fy as usize))
+        (fx >= 0.0 && fy >= 0.0 && (fx as usize) < self.nx && (fy as usize) < self.ny).then_some((fx as usize, fy as usize))
     }
     pub fn centre(&self, ix: usize, iy: usize) -> P2 {
         [self.x0 + (ix as f64 + 0.5) * self.res, self.y0 + (iy as f64 + 0.5) * self.res]

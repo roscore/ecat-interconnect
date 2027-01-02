@@ -68,6 +68,57 @@ pub fn fer(ber: f64, bits: f64) -> f64 {
     -(bits * (-ber.min(1.0 - 1e-16)).ln_1p()).exp_m1()
 }
 
+const BIT_RATE: f64 = 100e6;
+
+/// Stable exprel(z)-1 for the mean of exp over a linear interval.
+fn exprel_minus_one(z: f64) -> f64 {
+    if z.abs() < 1e-3 {
+        z * (0.5 + z * (1.0 / 6.0 + z * (1.0 / 24.0 + z * (1.0 / 120.0 + z / 720.0))))
+    } else {
+        z.exp_m1() / z - 1.0
+    }
+}
+
+/// Uniform random frame phase, equally spaced edge bursts, independent bit
+/// errors conditional on phase. Bit exposure is approximated continuously.
+///
+/// A frame spans q complete edge periods and fraction r of one more. With a
+/// burst occupying fraction b of each period, the overlap of the remaining
+/// two circular intervals has endpoints l=max(0,r+b-1), h=min(r,b), atoms
+/// of mass |1-r-b| at l and |r-b| at h, and density 2 between them.
+fn phase_averaged_fer(bits: f64, quiet: f64, noisy: f64, edges: f64, burst_s: f64) -> f64 {
+    if edges <= 0.0 || burst_s <= 0.0 || quiet == noisy {
+        return fer(quiet, bits);
+    }
+    let b = (edges * burst_s).min(1.0);
+    if b >= 1.0 {
+        return fer(noisy, bits);
+    }
+    let periods = edges * bits / BIT_RATE;
+    let q = periods.floor();
+    let r = periods - q;
+    let l = (r + b - 1.0).max(0.0);
+    let h = r.min(b);
+    let span = h - l;
+    let period_bits = BIT_RATE / edges;
+    let quiet_log = (-quiet).ln_1p();
+    let noisy_log = (-noisy).ln_1p();
+    let log_survival = |overlap: f64| {
+        let noisy_bits = ((q * b + overlap) * period_bits).clamp(0.0, bits);
+        (bits - noisy_bits) * quiet_log + noisy_bits * noisy_log
+    };
+    let log_l = log_survival(l);
+    let log_h = log_survival(h);
+    let loss_l = -log_l.exp_m1();
+    let loss_h = -log_h.exp_m1();
+    // Integrate the linear log-survival ramp without subtracting two numbers
+    // near one; orient the ramp from its largest log-survival endpoint.
+    let start = log_l.max(log_h);
+    let z = -((noisy_log - quiet_log) * period_bits * span).abs();
+    let ramp_loss = -start.exp_m1() - start.exp() * exprel_minus_one(z);
+    ((1.0 - r - b).abs() * loss_l + (r - b).abs() * loss_h + 2.0 * span * ramp_loss).clamp(0.0, 1.0)
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LinkResult {
     pub eye_rx: f64,
@@ -100,7 +151,7 @@ impl LinkParams {
         self.frame_bytes * 8.0
     }
     pub fn frame_s(&self) -> f64 {
-        self.frame_bits() / 100e6
+        self.frame_bits() / BIT_RATE
     }
 
     /// Evaluate the link for a burst of `peak` (V) and in-burst RMS `rms` (V) at each PWM edge.
@@ -114,8 +165,9 @@ impl LinkParams {
         let margin = eye_rx / 2.0 - peak;
         let q = margin / sigma;
         let ber_floor = 0.5 * erfc(eye_rx / 2.0 / self.floor_rms / std::f64::consts::SQRT_2);
-        let ber = (exposure * q_to_ber(q) + (1.0 - exposure) * ber_floor).min(0.5);
-        let fer = fer(ber, self.frame_bits());
+        let ber_burst = q_to_ber(q);
+        let ber = (exposure * ber_burst + (1.0 - exposure) * ber_floor).min(0.5);
+        let fer = phase_averaged_fer(self.frame_bits(), ber_floor, ber_burst, edges, burst_s);
         LinkResult {
             eye_rx,
             noise_peak: peak,
@@ -129,7 +181,7 @@ impl LinkParams {
             fer,
             lost_per_hour: fer * 3600.0 / self.cycle_s,
             // A frame crosses the link on the way out and back in a line topology.
-            wkc_per_cycle: 1.0 - (1.0 - fer).powi(2),
+            wkc_per_cycle: fer * (2.0 - fer),
         }
     }
 }

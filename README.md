@@ -47,7 +47,9 @@ bash tools/privacy_check.sh
 
 The browser app supports KiCad, Gerber/Excellon and ZIP input, local-only
 visualization, and a synthetic board. See [board guide](docs/board-model-guide.md)
-for supported formats and the existing heuristic model.
+for supported formats and the existing heuristic model. The frame-error estimate accounts for the common
+PWM-burst phase of a frame and is checked against independent synthetic interval
+quadrature; it is not a calibrated packet-error model.
 
 The separate interconnect reference uses the method of images for two thin round
 conductors above an infinite ideal ground plane in a homogeneous dielectric.

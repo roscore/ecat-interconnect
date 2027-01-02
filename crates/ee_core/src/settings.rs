@@ -62,7 +62,7 @@ const FIELDS: &[Field] = &[
 ];
 
 fn fmt(v: f64) -> String {
-    let s = format!("{:.4}", v);
+    let s = format!("{v:.4}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 

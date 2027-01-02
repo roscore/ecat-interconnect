@@ -104,7 +104,7 @@ pub fn parse(src: &str) -> Result<Board, ParseError> {
                 let at = xy(item.child("at").ok_or(ParseError { line: item.line(), msg: "via without 'at'".into() })?)?;
                 let size = item.child("size").map(|s| s.num(1)).transpose()?.unwrap_or(0.6);
                 let drill = item.child("drill").map(|s| s.num(1)).transpose()?.unwrap_or(0.3);
-                let ls = item.child("layers").map(&layer_list).unwrap_or_default();
+                let ls = item.child("layers").map(layer_list).unwrap_or_default();
                 let span = match (ls.iter().min(), ls.iter().max()) {
                     (Some(&a), Some(&z)) => (a, z),
                     _ => (0, b.layers.len().saturating_sub(1)),
@@ -137,7 +137,7 @@ pub fn parse(src: &str) -> Result<Board, ParseError> {
                         Some("oval") => PadShape::Oval,
                         _ => PadShape::Rect,
                     };
-                    let layers = pad.child("layers").map(&layer_list).unwrap_or_default();
+                    let layers = pad.child("layers").map(layer_list).unwrap_or_default();
                     let net = net_of(pad.child("net"), &mut b.nets);
                     b.pads.push(Pad {
                         at: add(at, rot(local, frot)),

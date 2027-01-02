@@ -59,7 +59,7 @@
 - 삽입 손실(100BASE-TX): `IL = (1.967·√f + 0.023·f + 0.050/√f) · L/100` dB (f in MHz),
   수신 필터 `|H| = 1 / √(1 + (f/f_bw)⁴)`.
 - 구간들은 전력 합. 링크: 에지당 버스트 = t_r + 3τ, 노출 = 2·f_pwm·버스트,
-  `Q = (eye/2 − peak)/σ`, `BER = 노출·Q→BER + (1−노출)·바닥`, `FER = 1 − (1−BER)^bits`.
+  `Q = (eye/2 − peak)/σ`, `BER = 노출·Q→BER + (1−노출)·바닥`, `FER = 1 − E_phase[(1−BER_burst)^n (1−BER_floor)^(bits−n)]`.
   판정: BER < 1e-12 OK, < 1e-9 주의, 그 외 실패.
 
 - 수정안 순위: 각 수정(페어 이동 — OK 에 도달하는 최소 0.5 mm 단위 간격, 틈 메우기, 스티칭 비아,
@@ -128,7 +128,15 @@ switching noise couples into the EtherCAT pairs, in 3D, with BER/FER verdicts an
 - No Altium or Eagle binary formats: export Gerbers instead.
 - No full-wave field solve. The model is quasi-static and lumped (formulas in the Korean section above:
   K = 1/(1+(s/h)²), single-edge spectrum, NEXT/FEXT weights, skew mode conversion, plane-gap return loop,
-  hot-loop dipole, magnetics CMRR, Q-based BER with burst exposure; fixes ranked by re-running the model with each fix alone). Use it to compare layouts, not to sign off.
+  hot-loop dipole, magnetics CMRR, Q-based BER with burst exposure, and a phase-averaged FER; fixes ranked by re-running the model with each fix alone). Use it to compare layouts, not to sign off.
+
+Frame error probability averages conditional bit survival over uniform frame start phase,
+assuming equally spaced PWM edge bursts and independent errors inside/outside a burst.
+It uses a continuous exposed-bit approximation, not exact sampled MLT-3 decisions.
+Duty-dependent edge spacing, synchronous frame timing and correlated analog receiver
+behavior are not represented. The two-pass loss estimate also assumes independent passes;
+actual WKC and measured packet error rates require hardware evidence. Small probabilities
+are evaluated without subtracting nearly equal floating-point values.
 
 ### References and screenshot
 

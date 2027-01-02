@@ -715,7 +715,7 @@ mod tests {
     #[test]
     fn islands_join_by_overlap_and_drills() {
         let top = format!("{HEAD}D10*\nX0Y0D02*\nX5000000Y0D01*\nX5000000Y0D02*\nX5000000Y5000000D01*\nX20000000Y0D02*\nX25000000Y0D01*\nM02*\n");
-        let bot = format!("%FSLAX36Y36*%\n%MOMM*%\n%ADD10C,0.500000*%\nD10*\nX25000000Y0D02*\nX30000000Y0D01*\nM02*\n");
+        let bot = "%FSLAX36Y36*%\n%MOMM*%\n%ADD10C,0.500000*%\nD10*\nX25000000Y0D02*\nX30000000Y0D01*\nM02*\n".to_string();
         let files = Files {
             layers: vec![("t.gtl".into(), LayerGuess::Copper(0), parse(&top).unwrap()), ("b.gbl".into(), LayerGuess::Copper(1000), parse(&bot).unwrap())],
             drills: vec![([25.0, 0.0], 0.3)],

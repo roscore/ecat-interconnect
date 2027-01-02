@@ -712,8 +712,8 @@ pub fn analyze(prep: &Prepared, roles: &Roles, params: &Params, edits: &Edits) -
         let link = lp.evaluate(peak, rms, params.inv.f_pwm, t_r);
         let mut path_energy = [0.0; 6];
         for r in runs.iter().filter(|r| r.pair == pi) {
-            for k in 0..6 {
-                path_energy[k] += r.path_energy[k];
+            for (sum, value) in path_energy.iter_mut().zip(&r.path_energy) {
+                *sum += *value;
             }
         }
         let dom = (0..6).max_by(|&a, &b| path_energy[a].total_cmp(&path_energy[b])).unwrap_or(0);
